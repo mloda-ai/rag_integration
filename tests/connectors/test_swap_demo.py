@@ -228,17 +228,26 @@ class TestAcrossFamilySwap:
         assert rows["reranked_passages"] == reranked
         assert rows["retrieved_passages"] == TfidfRetriever._retrieve(QUERY, CORPUS, 4)
 
-        # A key passed through as plain context (top_k reaching rerank through generate, a corpus) still has to match.
+        # A key passed through as plain context (top_k reaching rerank through generate) still has to match:
+        # both reranked_passages copies read the same inputs, so mloda refuses them.
         generate = {"generate_backend": "template", "passages_source": "reranked_passages", **chain, **scoped}
-        for mismatched in (
-            [
-                Feature("generated_answer", options=Options(context=generate)),
-                Feature("reranked_passages", options=Options(context={**chain, **scoped, "top_k": 2})),
-            ],
+        mismatched = [
+            Feature("generated_answer", options=Options(context=generate)),
+            Feature("reranked_passages", options=Options(context={**chain, **scoped, "top_k": 2})),
+        ]
+        with pytest.raises(ValueError, match="reached twice with differing values"):
+            mloda.run_all(mismatched, compute_frameworks=[PythonDictFramework], plugin_collector=plugins)
+
+        # A direct request with its own corpus reads no shared input, so it computes against that corpus.
+        result = mloda.run_all(
             features(scoped, {"query_text": QUERY, "top_k": 1, "corpus": CORPUS[:3]}),
-        ):
-            with pytest.raises(ValueError, match="one query per run"):
-                mloda.run_all(mismatched, compute_frameworks=[PythonDictFramework], plugin_collector=plugins)
+            compute_frameworks=[PythonDictFramework],
+            plugin_collector=plugins,
+        )
+        rows = _rows(result)
+        assert rows["reranked_passages"] == reranked
+        assert rows["retrieved_passages"] == TfidfRetriever._retrieve(QUERY, CORPUS[:3], 1)
+        assert rows["retrieved_passages"] != TfidfRetriever._retrieve(QUERY, CORPUS, 1)
 
 
 class TestSelectorGating:

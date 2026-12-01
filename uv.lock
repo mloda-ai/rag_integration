@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -1335,23 +1335,24 @@ wheels = [
 
 [[package]]
 name = "mloda"
-version = "0.20.0"
+version = "0.22.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ac/6b/ba3721a820c64ad42036d1cd6e92a06b00ec94c20a1dc89ae4392409f9dc/mloda-0.20.0-py3-none-any.whl", hash = "sha256:b742173735a4e54e85ef6e88e0cd40a555b23c62fe24792eb02a1be252155a2d", size = 973643, upload-time = "2026-11-13T15:38:33.493Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/2a/277996946fa371163d6c3e2087c18d16856bf2bb355f662f37fd2172ffc0/mloda-0.22.0-py3-none-any.whl", hash = "sha256:b41ed39178e749f348a69fbf2e90766d898a13c0aa6b429273b34987aa5012f3", size = 1009112, upload-time = "2026-11-25T19:33:25.024Z" },
 ]
 
 [[package]]
 name = "mloda-testing"
-version = "0.13.0"
+version = "0.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "mloda" },
-    { name = "pyarrow" },
+    { name = "packaging" },
     { name = "pytest" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/59/eb/92c88a688c69d9a8f0717cc1600061cd3d09527d2fa1a3479af65701fca5/mloda_testing-0.13.0-py3-none-any.whl", hash = "sha256:9217aef7a2d413aa5f21ca13eec22de541213f10abf87d4cc415b18c4a4e8e41", size = 271777, upload-time = "2026-11-13T16:49:05.247Z" },
+    { url = "https://files.pythonhosted.org/packages/19/1d/b7db7d875cac716c3c970c8e3f4ebd126e21e8514691a87170b6ed56b3fe/mloda_testing-0.16.0-py3-none-any.whl", hash = "sha256:f4fd11a47d4a31f0e0cb9ebb72f22c14c3d574831cb231b30a7dbe90ea7213c2", size = 361324, upload-time = "2026-12-01T12:41:14.891Z" },
 ]
 
 [[package]]
@@ -2584,8 +2585,8 @@ requires-dist = [
     { name = "flashrank", marker = "extra == 'rerank'", specifier = ">=0.2.0" },
     { name = "haystack-ai", marker = "extra == 'orchestrator'", specifier = ">=3.0" },
     { name = "joblib", marker = "extra == 'advanced'", specifier = ">=1.0.0" },
-    { name = "mloda", specifier = ">=0.20.0" },
-    { name = "mloda-testing", marker = "extra == 'dev'", specifier = ">=0.13.0" },
+    { name = "mloda", specifier = ">=0.22.0" },
+    { name = "mloda-testing", marker = "extra == 'dev'", specifier = ">=0.16.0" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "networkx", marker = "extra == 'graph'", specifier = ">=3.0" },
     { name = "numpy", marker = "extra == 'eval'", specifier = ">=1.21.0" },
