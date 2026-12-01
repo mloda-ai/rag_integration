@@ -10,23 +10,19 @@ from __future__ import annotations
 import importlib
 import pkgutil
 import re
-from collections import Counter
 from collections.abc import Mapping
 from typing import Any
 
 import pytest
-
-# mloda 0.20 ships these checks under the private _testing package only.
-from mloda._testing.feature_group_shape import check_feature_group_shape
-from mloda._testing.subclass_scope import check_subclass_scope
 from mloda.provider import (
     FeatureChainParser,
     FeatureChainParserMixin,
     FeatureGroup,
     PropertySpec,
-    collect_match_rejections,
     is_no_default,
 )
+from mloda.testing.feature_group_shape import check_feature_group_shape
+from mloda.testing.subclass_scope import check_sibling_scope, check_subclass_scope
 from mloda.user import Options
 
 import rag_integration.feature_groups
@@ -261,7 +257,7 @@ def test_backend_siblings_stay_in_scope() -> None:
     """Each sibling takes over only requests carrying its own discriminator value.
 
     A ``deferred_binding`` selector is exempt on the name path by design, so a lone enabled sibling
-    also serves a request without it; that one probe is tolerated, every other-value probe is not.
+    also serves a request without it; mloda reports that probe as a ``scope:`` note, not a failure.
     """
     groups = _all_feature_groups()
     inside = set(groups)
@@ -270,7 +266,7 @@ def test_backend_siblings_stay_in_scope() -> None:
     checked = 0
     for sub in groups:
         parent = next((b for b in sub.__mro__[1:] if b in inside), None)
-        # Connector siblings are pinned by test_connector_backend_values_are_disjoint: their inert base resolves nothing.
+        # Connector siblings are pinned by test_connector_siblings_stay_in_scope: their inert base resolves nothing.
         if parent is None or _backend_key(sub) is not None:
             continue
         if sub.__name__ in _SCOPE_WAIVERS:
@@ -289,13 +285,7 @@ def test_backend_siblings_stay_in_scope() -> None:
         context = {k: next(iter(s.allowed_values or ())) for k, s in selector.items() if s.context}
         requests = _requests(parent) or sorted(parent.feature_names_supported())
         result = check_subclass_scope(sub, parent, Options(group=group, context=context), requests)
-        tolerated = {
-            f"steals: '{name}' without {sorted(selector)} resolves to {sub.__name__}"
-            for name in requests
-            if all(spec.deferred_binding for spec in selector.values())
-        }
-        failures += [f"{sub.__name__} < {parent.__name__}: {f}" for f in result.failures if f not in tolerated]
-        failures += [f"{sub.__name__}: tolerated steal not reported: {t}" for t in tolerated - set(result.failures)]
+        failures += [f"{sub.__name__} < {parent.__name__}: {f}" for f in result.failures]
         checked += 1
 
     assert not failures, "siblings claiming requests outside their discriminator:\n" + "\n".join(failures)
@@ -304,7 +294,7 @@ def test_backend_siblings_stay_in_scope() -> None:
     assert checked >= 29, f"subclass scope discovery looks broken, checked {checked}"
 
 
-def test_connector_backend_values_are_disjoint() -> None:
+def test_connector_siblings_stay_in_scope() -> None:
     """Connector siblings are selected by backend value: each claims only its own, and the inert base stays silent."""
     families: dict[type[FeatureGroup], list[type[FeatureGroup]]] = {}
     for feature_group in _all_feature_groups():
@@ -320,18 +310,10 @@ def test_connector_backend_values_are_disjoint() -> None:
     for base, concretes in families.items():
         key = _backend_key(base)
         assert key is not None
-        name = sorted(base.feature_names_supported())[0]
-        values = Counter(v for c in concretes for v in _backends(c, key))
-        failures += [f"{base.__name__}: {v!r} claimed by {n} siblings" for v, n in values.items() if n > 1]
-        with collect_match_rejections() as reasons:
-            matched = base.match_feature_group_criteria(name, Options(group={key: next(iter(values))}))
-        if matched or reasons or _backends(base, key):
-            failures.append(f"{base.__name__}: the family base must stay inert and silent")
-        for concrete in concretes:
-            own = set(_backends(concrete, key))
-            for value in values:
-                if concrete.match_feature_group_criteria(name, Options(group={key: value})) != (value in own):
-                    failures.append(f"{concrete.__name__}: wrong match for {key}={value!r}")
+        if _backends(base, key):
+            failures.append(f"{base.__name__}: the family base must claim no {key} values")
+        result = check_sibling_scope(base, {c: list(_backends(c, key)) for c in concretes}, key)
+        failures += [f"{base.__name__}: {f}" for f in result.failures]
 
     assert not failures, "connector siblings not kept apart by their backend value:\n" + "\n".join(failures)
     assert len(families) >= 7, f"connector family discovery looks broken, found {len(families)}"

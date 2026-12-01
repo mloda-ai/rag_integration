@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 version = "0.6.0"
-dependencies = ["mloda>=0.20.0"]
+dependencies = ["mloda>=0.22.0"]
 name = "rag-integration"
 description = "RAG integration plugin for mloda"
 readme = "README.md"
@@ -58,7 +58,7 @@ dev = [
     "mypy",
     "bandit",
     # Test helpers: FeatureGroupTestBase and make_hook_context.
-    "mloda-testing>=0.13.0",
+    "mloda-testing>=0.16.0",
 ]
 # FAISS vector indexing
 faiss = ["faiss-cpu>=1.7.0"]
