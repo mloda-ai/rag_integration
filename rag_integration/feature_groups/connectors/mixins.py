@@ -172,11 +172,16 @@ class SingleRowSourceMixin(DocCollectionMixin):
         baselines = {
             up: options.get(own) for up, own in self.SOURCE_RUNTIME_KEYS.items() if options.get(own) is not None
         }
-        source_options = Options(group=group, context={**context, **baselines})
-        # Mark the runtime keys as received from the consumer, so mloda splits a direct request of the source by
-        # value (an absent key too). Set by hand: inherit_context_keys cannot rename candidates_top_k to top_k.
-        source_options.inherited_context_keys |= frozenset(self.SOURCE_RUNTIME_KEYS)
-        return {Feature(str(source), options=source_options, forward_group_exclude=keys)}
+        # The baselines split a direct request of the source by value. mloda splits an absent key
+        # too, since a direct request and this copy differ in it.
+        return {
+            Feature(
+                str(source),
+                options=Options(group=group, context={**context, **baselines}),
+                forward_group_exclude=keys,
+                split_context_keys=frozenset(baselines),
+            )
+        }
 
     @classmethod
     def _doc_list(cls, data: Any, options: Options, inline_key: str, source_key: str) -> list[dict[str, Any]]:
