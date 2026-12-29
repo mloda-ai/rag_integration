@@ -8,6 +8,13 @@ would then ignore. The model-running contract test lives in
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
 from rag_integration.feature_groups.connectors.rerank.flashrank_reranker import FlashRankReranker
 
 
@@ -18,3 +25,16 @@ def test_no_model_option_advertised() -> None:
     advertised = {key for key in FlashRankReranker.PROPERTY_MAPPING if "model" in key.lower()}
     assert not advertised, f"FlashRankReranker must not advertise a model option: {advertised}"
     assert FlashRankReranker.DEFAULT_MODEL == "ms-marco-TinyBERT-L-2-v2"
+
+
+def test_flashrank_uses_the_user_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first load selects the per-user model directory. Later calls reuse the ranker."""
+    ranker = Mock()
+    monkeypatch.setitem(sys.modules, "flashrank", SimpleNamespace(Ranker=ranker))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setattr(FlashRankReranker, "_ranker", None)
+
+    assert FlashRankReranker._get_ranker() is FlashRankReranker._get_ranker()
+    ranker.assert_called_once_with(
+        model_name=FlashRankReranker.DEFAULT_MODEL, cache_dir=str(tmp_path / "rag_integration" / "flashrank")
+    )

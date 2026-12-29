@@ -131,6 +131,8 @@ results = mlodaAPI.run_all(
 
 Saved artifacts (sentence-transformer embeddings, FAISS indexes with their texts) go to `artifact_storage_path`, or by default to `$XDG_CACHE_HOME/rag_integration/artifacts` (`~/.cache/...`). Point the option at a dir you trust: embedding files there are loaded with pickle.
 
+FlashRank caches its reranking model in `$XDG_CACHE_HOME/rag_integration/flashrank` (by default `~/.cache/rag_integration/flashrank`). The `artifact_storage_path` option only affects saved pipeline artifacts.
+
 ## Available Components
 
 ### Text Pipeline
