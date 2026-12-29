@@ -16,6 +16,7 @@ from typing import Any, ClassVar
 from mloda.provider import property_spec
 
 from rag_integration.feature_groups.connectors.rerank.base import BaseRerankConnector
+from rag_integration.feature_groups.rag_pipeline.artifact_storage import default_storage_dir
 
 
 class FlashRankReranker(BaseRerankConnector):
@@ -60,7 +61,8 @@ class FlashRankReranker(BaseRerankConnector):
             return ranker
         with cls._cache_lock:
             if cls._ranker is None:
-                cls._ranker = Ranker(model_name=cls.DEFAULT_MODEL)
+                cache_dir = default_storage_dir().parent / "flashrank"
+                cls._ranker = Ranker(model_name=cls.DEFAULT_MODEL, cache_dir=str(cache_dir))
             return cls._ranker
 
     @classmethod
